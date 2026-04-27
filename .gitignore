@@ -1,0 +1,10 @@
+.env
+**/.venv/
+.venv-gpu-target/
+.gpu-remote-python
+**/node_modules/
+**/.next/
+**/__pycache__/
+*.pyc
+keys/*
+!keys/.gitkeep
