@@ -8,6 +8,7 @@ body {
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   background: #f9fafb;
   color: #111827;
+  line-height: 1.5;
 }
 a {
   color: #2563eb;
@@ -15,4 +16,62 @@ a {
 }
 a:hover {
   text-decoration: underline;
+}
+
+/* Landing (home) — section rhythm */
+.home-wrap {
+  max-width: 720px;
+}
+.home-hero {
+  margin-bottom: 8px;
+}
+.home-kicker {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: #4b5563;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.home-tagline {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #111827;
+  line-height: 1.35;
+  margin: 0 0 16px;
+}
+.home-section {
+  border-top: 1px solid #e5e7eb;
+  padding-top: 22px;
+  margin-top: 22px;
+}
+.home-section h2 {
+  font-size: 1.05rem;
+  margin: 0 0 10px;
+  color: #111827;
+}
+.home-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: #374151;
+}
+.home-list li {
+  margin-bottom: 8px;
+}
+.home-roadmap {
+  font-size: 0.95rem;
+  color: #4b5563;
+  margin: 0;
+}
+.home-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+}
+.home-footnote {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-top: 28px;
 }

@@ -5,11 +5,15 @@ import Link from "next/link";
 export type RunRow = {
   id: number;
   model_name: string;
+  method: string | null;
   status: string;
   current_loss: number | null;
   gpu_node_name: string | null;
   elapsed_hours: number;
   estimated_cost: string;
+  dataset_name: string;
+  dataset_version: number | null;
+  dataset_version_id: number | null;
 };
 
 export function RunsTable({ runs }: { runs: RunRow[] }) {
@@ -19,6 +23,8 @@ export function RunsTable({ runs }: { runs: RunRow[] }) {
       <thead>
         <tr style={{ textAlign: "left", borderBottom: "1px solid #e5e7eb" }}>
           <th style={{ padding: 8 }}>Model</th>
+          <th style={{ padding: 8 }}>Method</th>
+          <th style={{ padding: 8 }}>Dataset</th>
           <th style={{ padding: 8 }}>Status</th>
           <th style={{ padding: 8 }}>Loss</th>
           <th style={{ padding: 8 }}>GPU node</th>
@@ -31,6 +37,16 @@ export function RunsTable({ runs }: { runs: RunRow[] }) {
           <tr key={r.id} style={{ borderBottom: "1px solid #f3f4f6" }}>
             <td style={{ padding: 8 }}>
               <Link href={`/runs/${r.id}`}>{r.model_name}</Link>
+            </td>
+            <td style={{ padding: 8 }}>{r.method || "—"}</td>
+            <td style={{ padding: 8 }}>
+              {r.dataset_version != null ? (
+                <code>
+                  {r.dataset_name}@v{r.dataset_version}
+                </code>
+              ) : (
+                <span style={{ color: "#9ca3af" }}>{r.dataset_name}</span>
+              )}
             </td>
             <td style={{ padding: 8 }}>{r.status}</td>
             <td style={{ padding: 8 }}>{r.current_loss ?? "—"}</td>

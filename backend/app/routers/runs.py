@@ -1,11 +1,12 @@
 from datetime import datetime, timezone
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_session
-from app.models import Node, Run, RunMetric
+from app.models import DatasetVersion, Node, Run, RunMetric
 from app.schemas.runs import RunCreate, RunDetailOut, RunListResponse, RunMetricOut, RunOut, RunPatch
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
@@ -18,6 +19,17 @@ def _elapsed_hours(started_at: datetime) -> float:
     return max(0.0, (now - started_at).total_seconds() / 3600.0)
 
 
+async def _resolve_dataset_version(
+    session: AsyncSession, dataset_version_id: int | None
+) -> DatasetVersion | None:
+    if dataset_version_id is None:
+        return None
+    dv = await session.get(DatasetVersion, dataset_version_id)
+    if not dv:
+        raise HTTPException(status_code=422, detail="dataset_version_id does not exist")
+    return dv
+
+
 @router.post("", response_model=RunDetailOut, status_code=201)
 async def create_run(
     body: RunCreate,
@@ -28,10 +40,13 @@ async def create_run(
         n = await session.get(Node, body.gpu_node_id)
         if not n:
             raise HTTPException(status_code=422, detail="gpu_node_id does not exist")
+    await _resolve_dataset_version(session, body.dataset_version_id)
     run = Run(
         model_name=body.model_name,
         base_model=body.base_model,
         dataset_name=body.dataset_name,
+        dataset_version_id=body.dataset_version_id,
+        method=body.method,
         hyperparams=body.hyperparams,
         gpu_node_id=body.gpu_node_id,
         started_at=started,
@@ -71,24 +86,28 @@ async def list_runs(session: AsyncSession = Depends(get_session)) -> RunListResp
     rows = (await session.execute(select(Run).order_by(Run.started_at.desc()))).scalars().all()
     out: list[RunOut] = []
     for r in rows:
-        node_name = None
-        rate = None
+        node_name: str | None = None
+        rate: str | None = None
         if r.gpu_node_id:
             n = await session.get(Node, r.gpu_node_id)
             if n:
                 node_name = n.name
                 rate = str(n.hourly_rate)
+        ds_version: int | None = None
+        if r.dataset_version_id:
+            dv = await session.get(DatasetVersion, r.dataset_version_id)
+            if dv:
+                ds_version = dv.version
         elapsed = _elapsed_hours(r.started_at)
         loss_f = float(r.current_loss) if r.current_loss is not None else None
         cost = 0.0
         if rate is not None:
-            from decimal import Decimal
-
             cost = elapsed * float(Decimal(rate))
         out.append(
             RunOut(
                 id=r.id,
                 model_name=r.model_name,
+                method=r.method,
                 status=r.status,
                 current_loss=loss_f,
                 gpu_node_name=node_name,
@@ -96,6 +115,9 @@ async def list_runs(session: AsyncSession = Depends(get_session)) -> RunListResp
                 started_at=r.started_at,
                 elapsed_hours=round(elapsed, 4),
                 estimated_cost=f"{cost:.4f}",
+                dataset_name=r.dataset_name,
+                dataset_version=ds_version,
+                dataset_version_id=r.dataset_version_id,
             )
         )
     return RunListResponse(runs=out)
@@ -110,6 +132,13 @@ async def build_run_detail(run_id: int, session: AsyncSession) -> RunDetailOut:
         n = await session.get(Node, run.gpu_node_id)
         if n:
             node_name = n.name
+    ds_version: int | None = None
+    ds_id: int | None = None
+    if run.dataset_version_id:
+        dv = await session.get(DatasetVersion, run.dataset_version_id)
+        if dv:
+            ds_version = dv.version
+            ds_id = dv.dataset_id
     metrics_rows = (
         (
             await session.execute(
@@ -127,7 +156,11 @@ async def build_run_detail(run_id: int, session: AsyncSession) -> RunDetailOut:
         id=run.id,
         model_name=run.model_name,
         base_model=run.base_model,
+        method=run.method,
         dataset_name=run.dataset_name,
+        dataset_version=ds_version,
+        dataset_version_id=run.dataset_version_id,
+        dataset_id=ds_id,
         hyperparams=run.hyperparams or {},
         gpu_node_id=run.gpu_node_id,
         gpu_node_name=node_name,

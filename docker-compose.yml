@@ -21,7 +21,7 @@ services:
       context: ./backend
       dockerfile: Dockerfile
     ports:
-      - "8000:8000"
+      - "8001:8000"
     environment:
       DATABASE_URL: postgresql+asyncpg://voltrun:voltrun@db:5432/voltrun
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
@@ -40,10 +40,12 @@ services:
       dockerfile: Dockerfile
       args:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+        NEXT_PUBLIC_HIDE_SEED_NODES: ${NEXT_PUBLIC_HIDE_SEED_NODES:-false}
     ports:
       - "3000:3000"
     environment:
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8000}
+      NEXT_PUBLIC_HIDE_SEED_NODES: ${NEXT_PUBLIC_HIDE_SEED_NODES:-false}
       INTERNAL_API_URL: http://backend:8000
     depends_on:
       - backend

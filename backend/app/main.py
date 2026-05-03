@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import alerts, health, nodes, runs
+from app.routers import alerts, datasets, evaluations, health, lineage, nodes, runs
 from app.services.alerting import alert_loop
 
 logger = logging.getLogger(__name__)
@@ -39,5 +39,10 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(nodes.router)
+# Evaluations router contains GET /api/runs/compare; must be included before
+# runs router so the static segment beats /api/runs/{run_id}.
+app.include_router(evaluations.router)
 app.include_router(runs.router)
+app.include_router(datasets.router)
+app.include_router(lineage.router)
 app.include_router(alerts.router)

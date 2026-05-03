@@ -24,10 +24,16 @@ router = APIRouter(prefix="/api/nodes", tags=["nodes"])
 HISTORY_LIMIT = 40
 LOCAL_NODE_HOST = "__local__"
 LOCAL_NODE_PORT = 0
+# Matches placeholder hosts from scripts/seed.py — hide for clean investor/demo UI.
+SEED_PLACEHOLDER_HOSTS = frozenset(
+    {"gpu-lab-a.internal", "gpu-lab-b.internal", "edge-01.internal"}
+)
 
 
-async def _nodes_payload(session: AsyncSession) -> list[NodeOut]:
+async def _nodes_payload(session: AsyncSession, exclude_seed_placeholders: bool = False) -> list[NodeOut]:
     nodes = (await session.execute(select(Node).order_by(Node.id))).scalars().all()
+    if exclude_seed_placeholders:
+        nodes = [n for n in nodes if n.host not in SEED_PLACEHOLDER_HOSTS]
     if not nodes:
         return []
 
@@ -79,18 +85,24 @@ async def _nodes_payload(session: AsyncSession) -> list[NodeOut]:
 
 
 @router.get("", response_model=NodesListResponse)
-async def list_nodes(session: AsyncSession = Depends(get_session)) -> NodesListResponse:
-    nodes = await _nodes_payload(session)
+async def list_nodes(
+    session: AsyncSession = Depends(get_session),
+    exclude_seed: bool = False,
+) -> NodesListResponse:
+    """Set exclude_seed=true to hide seeded placeholder nodes (demo / recording)."""
+    nodes = await _nodes_payload(session, exclude_seed_placeholders=exclude_seed)
     return NodesListResponse(nodes=nodes)
 
 
 @router.get("/stream")
-async def stream_nodes() -> StreamingResponse:
+async def stream_nodes(exclude_seed: bool = False) -> StreamingResponse:
     async def gen():
         while True:
             async with asyncio.timeout(120):
                 async with async_session_maker() as session:
-                    payload = await _nodes_payload(session)
+                    payload = await _nodes_payload(
+                        session, exclude_seed_placeholders=exclude_seed
+                    )
             body = {
                 "nodes": [m.model_dump(mode="json") for m in payload],
                 "server_time": datetime.now(timezone.utc).isoformat(),

@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "voltrun",
-  description: "MLOps prototype",
+  description: "Traceable post-training",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,18 +18,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             display: "flex",
             gap: 20,
             alignItems: "center",
+            flexWrap: "wrap",
           }}
         >
           <strong>voltrun</strong>
-          <nav style={{ display: "flex", gap: 16 }}>
+          <nav style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
             <a href="/" style={{ color: "#e5e7eb" }}>
               Home
             </a>
-            <a href="/dashboard" style={{ color: "#e5e7eb" }}>
-              Dashboard
+            <a href="/datasets" style={{ color: "#e5e7eb" }}>
+              Datasets
             </a>
             <a href="/runs" style={{ color: "#e5e7eb" }}>
               Runs
+            </a>
+            <a href="/lineage" style={{ color: "#e5e7eb" }}>
+              Lineage
+            </a>
+            <a href="/dashboard" style={{ color: "#e5e7eb" }}>
+              Dashboard
             </a>
           </nav>
         </header>

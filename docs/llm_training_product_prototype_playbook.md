@@ -451,3 +451,40 @@ You can paste this at the end of written applications as a **vision appendix** (
 
 *Today, teams cobble together notebooks, cloud consoles, experiment trackers, and ad-hoc scripts. Voltrun’s north star is a **developer-first control plane**: connect your compute, define your training jobs as versioned specs, deploy and observe runs with the same ergonomics developers expect from modern platforms — git-native workflows, instant previews of health and cost, and guardrails that stop bad hardware and bad runs before they burn the budget. The first wedge is **training reliability and run intelligence** for LLM fine-tuning; the platform expands into full LLMOps as teams standardize on the control plane.*
 
+---
+
+## 19) Reframe — “Traceable post-training” umbrella and the post-training component map
+
+The original positioning ("LLM Training Reliability Platform") still describes what we **catch** — broken GPUs, stalled runs, blown budgets. But reviewers respond more strongly to what we **enable**: every model output traceable back to the exact dataset version, run, and GPU it came from. This section maps the six post-training components onto an honest v0 / v1 / v2 ladder so the application narrative stays ambitious *and* grounded.
+
+### 19.1 The component map
+
+| # | Component | v0 (in this prototype) | v1 (residency weeks 5–12) | v2 (post-residency / stretch) |
+|---|-----------|------------------------|---------------------------|-------------------------------|
+| 1 | **Dataset Versioning Engine** | Immutable `dataset_versions` with content hash; commit + diff (added / modified / removed); UI at `/datasets`. | Branch / merge support, sample-level provenance tags, parent-merge resolution UI. | Multi-tenant, S3-backed dataset blobs, parquet ingest, schema validation. |
+| 2 | **Training Orchestrator** | `Run` model captures method (SFT/DPO), dataset_version_id, hyperparams, GPU node, loss curve. *Stubbed*: no actual training submission. | One YAML/JSON recipe → kicked off into HF Trainer / Axolotl with a callback that PATCHes metrics. | Multi-environment runners (SSH, k8s, cloud APIs) behind one abstraction. |
+| 3 | **Output → Data Lineage** | TF-IDF cosine top-K over the run's `dataset_version`; method tagged `tfidf_neighbors`. | pgvector + sentence-transformer embeddings, side-by-side similarity heatmap. | Influence functions / TracIn-style attribution, gradient checkpoints. |
+| 4 | **Evaluation Engine** | `evaluations` + `eval_results` linked to `eval_dataset_version_id`; `/runs/compare` returns metric deltas with direction-aware colouring. | Eval suite registry, per-sample drill-down, test-set leakage warnings. | Non-gameable evals via held-out generators, human-in-the-loop scoring. |
+| 5 | **Synthetic Data Control Layer** | `dataset_samples.source` flag (`human` / `synthetic` / `unknown`) plumbed through ingest and visible in the sample UI. | Generation lineage (which model produced which row, with prompt hash); recursion guards. | Quality classifiers, automatic filtering thresholds. |
+| 6 | **Search-first dataset interface** | `?q=` substring + source/tag filters on the sample table. | pgvector-backed semantic search with weighting (Typesense-style relevance); saved filter chips. | "Show me toxic examples", "show me math failures" auto-categorized via small classifier. |
+
+### 19.2 Demo path that maps to the components (90–120s)
+
+1. Home → tagline (Component 0: positioning).
+2. `/datasets` → version list (Component 1).
+3. Diff v12 → v13 (Component 1).
+4. `/lineage` with sample bad output (Component 3).
+5. `/runs/compare` (Component 4).
+6. `/dashboard` (reliability close).
+
+Components 2, 5, 6 are referenced in the product but not the demo's headline beats. That is intentional and we say so out loud.
+
+### 19.3 What we explicitly do **not** ship in v0
+
+- Real training submission (so we never overclaim being a competitor to Modal / RunPod).
+- Influence-function attribution (we use TF-IDF and label it that way).
+- Multi-tenant auth / billing / RBAC (single-tenant, single-project for now).
+- Synthetic-data quality classifier (we surface the `source` flag without judging it).
+
+This list is itself a selection signal: "founder who knows what to leave out."
+

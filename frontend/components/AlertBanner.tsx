@@ -32,10 +32,8 @@ export function AlertBanner() {
     setAlerts((a) => a.filter((x) => x.id !== id));
   };
 
-  if (!alerts.length) return null;
-
   return (
-    <div style={{ marginBottom: 16 }}>
+    <div id="alerts" style={{ marginBottom: alerts.length ? 16 : 0, scrollMarginTop: 12 }}>
       {alerts.map((a) => (
         <div
           key={a.id}
