@@ -6,16 +6,16 @@ Full-stack prototype: **FastAPI** (async SQLAlchemy + Alembic), **Next.js 14** (
 
 ## What's in the box
 
-1. **Dataset versioning** — Git-style immutable commits, content hashes, side-by-side diff.
+1. **Dataset versioning**   Git-style immutable commits, content hashes, side-by-side diff.
    - `POST /api/datasets`, `POST /api/datasets/{id}/versions`, `GET /api/datasets/{id}/diff?from=&to=`
    - UI: [/datasets](http://localhost:3000/datasets)
-2. **Output → Data lineage** — paste an output, get top-K training samples by TF-IDF cosine similarity. Method tagged in the API response so we never overclaim influence-style attribution.
+2. **Output → Data lineage**   paste an output, get top-K training samples by TF-IDF cosine similarity. Method tagged in the API response so we never overclaim influence-style attribution.
    - `POST /api/lineage/trace`
    - UI: [/lineage](http://localhost:3000/lineage)
-3. **Eval Compare** — Model A vs Model B with per-metric deltas (truthfulness, verbosity, hallucination_rate, …).
+3. **Eval Compare**   Model A vs Model B with per-metric deltas (truthfulness, verbosity, hallucination_rate, …).
    - `POST /api/runs/{id}/evaluations`, `GET /api/runs/compare?a=&b=`
    - UI: [/runs/compare](http://localhost:3000/runs/compare)
-4. **GPU reliability** — node preflight, score history, stalled-loss alerts.
+4. **GPU reliability**   node preflight, score history, stalled-loss alerts.
    - `POST /api/nodes/check`, `POST /api/nodes/ingest-local`
    - UI: [/dashboard](http://localhost:3000/dashboard)
 
@@ -33,22 +33,6 @@ docker compose up --build
 - Postgres: **localhost:5433** → container 5432 (`voltrun` / `voltrun`)
 
 On first backend start: `alembic upgrade head`, seed the `support-chat` v12 → v13 story + `math-eval` v1 + two runs with pre-filled evaluations, then Uvicorn.
-
-## Demo path (under 10 minutes)
-
-1. **Home** ([/](http://localhost:3000/)) — read the one-liner: *traceable post-training*.
-2. **Datasets** ([/datasets](http://localhost:3000/datasets)) — see `support-chat` with v12 and v13.
-3. **Diff** — open `support-chat` v12 → v13. 5 added safety-refusal prompts, 5 modified (3 unsafe responses rewritten as refusals, 2 verbose answers rewritten for honesty/concision).
-4. **Lineage** ([/lineage](http://localhost:3000/lineage)) — click *Use sample bad output* (a phishing-style draft). Pick run `support-bot-v0.4` (trained on v12). The top match is the very sample where v12 generated phishing content; in v13 that prompt is now a refusal.
-5. **Runs** ([/runs](http://localhost:3000/runs)) → open `support-bot-v0.5` → **Compare with** `support-bot-v0.4` → see `+truthfulness, −verbosity, −hallucination_rate` deltas.
-6. **Dashboard** ([/dashboard](http://localhost:3000/dashboard)) — same product also catches degrading GPUs before runs burn budget.
-
-## Residency package
-
-- Demo storyboard: [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
-- Application one-pager: [docs/APPLICATION_ONE_PAGER.md](docs/APPLICATION_ONE_PAGER.md)
-- Pre-record checklist: [docs/RECORDING_CHECKLIST.md](docs/RECORDING_CHECKLIST.md)
-- Full playbook (incl. competitive landscape and 16-week plan): [docs/llm_training_product_prototype_playbook.md](docs/llm_training_product_prototype_playbook.md). Section 19 maps the six post-training components onto the v0/v1/v2 ladder.
 
 ## Environment
 
@@ -71,7 +55,7 @@ Requires **`.venv-gpu-target`** from `prepare-local-gpu-host.sh`. Optional: `VOL
 
 If you see **`curl: (52) Empty reply`**, the backend was still starting (Alembic/seed/Uvicorn). The script waits for `GET /health` first (override seconds with `VOLTRUN_PUSH_WAIT=90`). For a passing `cuda_matmul`, install PyTorch in the GPU venv: `INSTALL_TORCH=1 VOLTRUN_AUTO_AUTHORIZE=1 ./scripts/prepare-local-gpu-host.sh`.
 
-**See the chart move under load** — the UI reflects stored checks (SSE refreshes the DB every ~30s), not a live NVML stream:
+**See the chart move under load**   the UI reflects stored checks (SSE refreshes the DB every ~30s), not a live NVML stream:
 
 1. Terminal A: `chmod +x scripts/stream-local-gpu.sh scripts/gpu-stress.sh && ./scripts/stream-local-gpu.sh 10`
 2. Terminal B: `./scripts/gpu-stress.sh` (CUDA torch; Ctrl+C when done)
